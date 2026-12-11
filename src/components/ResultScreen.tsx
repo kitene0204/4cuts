@@ -233,18 +233,18 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     setVideoProgress(0);
 
     try {
-      const blob = await generateTimelapseVideo(videoFrames, videoSpeed, (p) => {
+      const { blob, extension } = await generateTimelapseVideo(videoFrames, videoSpeed, (p) => {
         setVideoProgress(p);
       });
 
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `lifefourcuts_timelapse_${videoSpeed}x.webm`;
+      a.download = `lifefourcuts_timelapse_${videoSpeed}x.${extension}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
       console.error('Video export error:', e);
       alert('동영상 생성 중 오류가 발생했습니다.');
@@ -316,7 +316,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               <span>2. 촬영 과정 동영상 저장</span>
             </h3>
             <p className="text-xs text-slate-400 mb-3">
-              원하는 재생 배속을 선택한 후 타임랩스 비디오로 저장하세요!
+              원하는 재생 배속을 선택한 후 타임랩스 비디오(MP4)로 저장하세요!
             </p>
 
             {/* Speed Selector Tabs (1x, 1.5x, 2x, 3x, 4x) */}
@@ -354,7 +354,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             {isGeneratingVideo && (
               <div className="mb-3">
                 <div className="flex justify-between text-xs text-amber-300 mb-1 font-bold">
-                  <span>동영상 인코딩 중...</span>
+                  <span>MP4 동영상 인코딩 중...</span>
                   <span>{videoProgress}%</span>
                 </div>
                 <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
@@ -376,7 +376,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               ) : (
                 <Film className="w-5 h-5" />
               )}
-              <span>동영상 다운로드 ({videoSpeed}배속)</span>
+              <span>MP4 동영상 다운로드 ({videoSpeed}배속)</span>
             </button>
           </div>
 
