@@ -34,31 +34,14 @@ export async function renderFrameToCanvas(options: RenderOptions): Promise<HTMLC
   // High Resolution specs
   const is1x4 = layout === '1x4';
   const width = is1x4 ? 800 : 1200;
-  const height = is1x4 ? 2400 : 1500;
+  const height = is1x4 ? 2400 : 1200; // 2x2 is square for Instagram
 
   canvas.width = width;
   canvas.height = height;
 
   // 1. Draw Frame Background
   const bgStyle = customBgHex || frameColor.hex;
-  if (bgStyle.startsWith('linear-gradient')) {
-    // Parse gradient or default soft fallback gradient
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    if (bgStyle.includes('ff9a9e')) {
-      grad.addColorStop(0, '#ff9a9e');
-      grad.addColorStop(1, '#fecfef');
-    } else if (bgStyle.includes('e0e0e0')) {
-      grad.addColorStop(0, '#e0e0e0');
-      grad.addColorStop(0.5, '#ffffff');
-      grad.addColorStop(1, '#b0b0b0');
-    } else {
-      grad.addColorStop(0, '#333333');
-      grad.addColorStop(1, '#111111');
-    }
-    ctx.fillStyle = grad;
-  } else {
-    ctx.fillStyle = bgStyle;
-  }
+  ctx.fillStyle = frameFill(ctx, bgStyle, width, height);
   ctx.fillRect(0, 0, width, height);
 
   // 2. Load Photos
@@ -307,5 +290,61 @@ export async function renderFrameToCanvas(options: RenderOptions): Promise<HTMLC
 
   ctx.restore();
 
-  return canvas;
+  return toInstagramSize(canvas, is1x4, bgStyle);
+}
+
+function frameFill(
+  ctx: CanvasRenderingContext2D,
+  bgStyle: string,
+  width: number,
+  height: number
+): string | CanvasGradient {
+  if (!bgStyle.startsWith('linear-gradient')) return bgStyle;
+
+  // Parse gradient or default soft fallback gradient
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  if (bgStyle.includes('ff9a9e')) {
+    grad.addColorStop(0, '#ff9a9e');
+    grad.addColorStop(1, '#fecfef');
+  } else if (bgStyle.includes('e0e0e0')) {
+    grad.addColorStop(0, '#e0e0e0');
+    grad.addColorStop(0.5, '#ffffff');
+    grad.addColorStop(1, '#b0b0b0');
+  } else {
+    grad.addColorStop(0, '#333333');
+    grad.addColorStop(1, '#111111');
+  }
+  return grad;
+}
+
+// Instagram sizes: 1x4 -> portrait 1080x1350 (4:5), 2x2 -> square 1080x1080
+function toInstagramSize(
+  frame: HTMLCanvasElement,
+  is1x4: boolean,
+  bgStyle: string
+): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = 1080;
+  out.height = is1x4 ? 1350 : 1080;
+  const ctx = out.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+
+  if (!is1x4) {
+    ctx.drawImage(frame, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  // The narrow strip sits in the middle, on a slightly darker shade of its own color
+  ctx.fillStyle = frameFill(ctx, bgStyle, out.width, out.height);
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(0, 0, out.width, out.height);
+
+  const h = out.height - 60;
+  const w = Math.round((frame.width / frame.height) * h);
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 8;
+  ctx.drawImage(frame, (out.width - w) / 2, 30, w, h);
+  return out;
 }
